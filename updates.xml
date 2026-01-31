@@ -1,0 +1,30 @@
+name: MEE Auto-Update Release
+
+on:
+  push:
+    branches:
+      - main  # Triggers when you push to the main branch
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Zip Extension
+        run: |
+          zip -r mee_latest.zip . -x "*.git*" ".github*"  # Packages the extension
+
+      - name: Update Version in XML
+        run: |
+          VERSION=$(jq -r .version manifest.json)
+          sed -i "s/version='.*'/version='$VERSION'/g" updates.xml  # Syncs version to XML
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: mee_latest.zip
+          tag_name: v${{ github.run_number }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
